@@ -482,9 +482,18 @@ if (navigator.standalone) document.getElementById('install').hidden = true;   //
 
 // Scheduled links (e.g. Fed press conferences). Times are exact instants, so each visitor sees their own local time.
 // Preview a moment with ?now=2026-10-28T14:45:00-04:00
+// Every FOMC meeting (federalreserve.gov calendar): pill from 6 am ET, LIVE at the 2:30 pm ET press conference, gone at 4:30
+const FED_LIVE = 'https://www.youtube.com/@federalreserve/live';
 const EVENTS = [
-  { title: 'Fed press conference', url: 'https://www.youtube.com/@federalreserve/live',
-    show: '2026-10-28T06:00:00-04:00', start: '2026-10-28T14:30:00-04:00', end: '2026-10-28T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2026-10-28T06:00:00-04:00', start: '2026-10-28T14:30:00-04:00', end: '2026-10-28T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2026-12-09T06:00:00-05:00', start: '2026-12-09T14:30:00-05:00', end: '2026-12-09T16:30:00-05:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-01-27T06:00:00-05:00', start: '2027-01-27T14:30:00-05:00', end: '2027-01-27T16:30:00-05:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-03-17T06:00:00-04:00', start: '2027-03-17T14:30:00-04:00', end: '2027-03-17T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-04-28T06:00:00-04:00', start: '2027-04-28T14:30:00-04:00', end: '2027-04-28T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-06-09T06:00:00-04:00', start: '2027-06-09T14:30:00-04:00', end: '2027-06-09T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-07-28T06:00:00-04:00', start: '2027-07-28T14:30:00-04:00', end: '2027-07-28T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-09-15T06:00:00-04:00', start: '2027-09-15T14:30:00-04:00', end: '2027-09-15T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-10-27T06:00:00-04:00', start: '2027-10-27T14:30:00-04:00', end: '2027-10-27T16:30:00-04:00' },
 ];
 function drawEvent() {
   const q = new URLSearchParams(location.search).get('now');
