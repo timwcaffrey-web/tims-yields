@@ -148,24 +148,16 @@ body::before {
 .cr-word { position: relative; display: inline-block; }
 [data-season="halloween"] .cr-bats { display: block; position: absolute; left: 100%; top: -18px; width: 60px; margin-left: -6px; overflow: visible; pointer-events: none; }
 
-/* ---- Section tabs (top segmented control, or an app-style bar at the bottom) ---- */
+/* ---- Section tabs ---- */
 .cr-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .35); border: 1px solid var(--ink-line); }
 .cr-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: .9rem; font-weight: 600; color: var(--ink-muted); background: transparent; border: 0; border-radius: 999px; padding: 8px 0; cursor: pointer; }
 .cr-tabs button[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 4px rgba(24, 36, 47, .2); }
 .cr-tabs svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-[data-tabs="bottom"] .cr-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; border-radius: 0; border: 0; border-top: 1px solid var(--ink-line); padding: 6px 16px max(10px, env(safe-area-inset-bottom)); background: rgba(240, 244, 248, .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-[data-tabs="bottom"] .cr-tabs button { flex-direction: column; gap: 2px; font-size: .7rem; padding: 6px 0; border-radius: 10px; }
-[data-tabs="bottom"] .cr-tabs button[aria-pressed="true"] { background: transparent; color: #1f6fb2; box-shadow: none; }
-[data-tabs="bottom"] .cr-tabs svg { width: 24px; height: 24px; }
-[data-tabs="bottom"] body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 [data-season="halloween"] .cr-tabs { background: rgba(255, 255, 255, .08); }
-[data-season="halloween"][data-tabs="bottom"] .cr-tabs { background: rgba(28, 16, 51, .92); }
-[data-season="halloween"][data-tabs="bottom"] .cr-tabs button[aria-pressed="true"] { color: #ff9a3c; }
 
 /* ---- Calendar list ---- */
-.cr-cal h2 { margin: 0; }
-.cr-sample { margin: -6px 0 10px; font-size: .75rem; color: var(--muted); }
-.cr-day { margin: 14px 0 4px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cr-sample { margin: 0 0 4px; font-size: .75rem; color: var(--muted); }
+.cr-day { margin: 10px 0 4px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .cr-ev { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--fg); text-decoration: none; }
 .cr-ev-time { flex: none; width: 4.6em; font-size: .85rem; font-variant-numeric: tabular-nums; color: var(--muted); }
 .cr-ev-main { flex: 1; min-width: 0; }
@@ -175,12 +167,6 @@ body::before {
 .cr-imp.high { background: #ff6b5a; } .cr-imp.med { background: #f2b544; }
 .cr-empty { color: var(--muted); padding: 12px 0; }
 
-/* ---- Review switcher (only with ?review=1) ---- */
-.cr-review { position: fixed; top: max(8px, env(safe-area-inset-top)); right: 8px; z-index: 30; display: grid; gap: 6px; padding: 8px 10px; border-radius: 12px; background: rgba(20, 20, 24, .88); color: #fff; font-size: .72rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
-.cr-review div { display: flex; align-items: center; gap: 4px; }
-.cr-review b { width: 3.2em; font-weight: 600; }
-.cr-review button { font: inherit; color: #fff; background: rgba(255, 255, 255, .12); border: 0; border-radius: 999px; padding: 3px 8px; cursor: pointer; }
-.cr-review button[aria-pressed="true"] { background: #fff; color: #111; }
 </style>
 </head>
 <body>
@@ -204,12 +190,12 @@ body::before {
       <span class="cr-livebar-text" id="event-text"></span>
       <span class="cr-livebar-go" aria-hidden="true">→</span>
     </a>
-    <p class="cr-daily" id="daily-note">Rates below update once each business day.</p>
   </header>
   <nav class="cr-tabs" id="tabs" aria-label="Sections">
     <button type="button" data-view="rates" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15l4-5 3 3 6-8"/></svg><span>Rates</span></button>
     <button type="button" data-view="calendar" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span>Calendar</span></button>
   </nav>
+  <p class="cr-daily" id="view-note">Rates below update once each business day.</p>
   <div id="view-rates">
   <section class="cr-tiles" id="tiles">
     <div class="cr-card" data-tenor="5-year"></div>
@@ -250,9 +236,7 @@ body::before {
   </section>
   </div>
   <section class="cr-card cr-cal" id="view-calendar" hidden>
-    <h2>Next two weeks</h2>
-    <p class="cr-note">U.S. economic releases that can move rates. Times in your time zone.</p>
-    <p class="cr-sample" id="cal-sample">Preview: dates marked ◇ are samples for layout review.</p>
+    <p class="cr-sample" id="cal-sample">Preview: dates marked ◇ are samples.</p>
     <div id="cal-list"></div>
   </section>
   <div class="cr-install" id="install">
@@ -520,27 +504,26 @@ function drawEvent() {
 drawEvent();
 setInterval(drawEvent, 60000);
 
-// ---- Calendar (preview data; the real version reads data/calendar.json, built by the daily job) ----
-// imp: 'high' = the big five (jobs report, CPI, FOMC, GDP, PCE); 'med' = other market movers. sample: true = layout placeholder date
+// ---- Calendar ----
+// imp: 'high' = jobs report, CPI, FOMC, GDP, PCE; 'med' = other market movers. sample: true = placeholder date until the BLS schedule is entered
 const CAL = [
-  { at: '2026-10-28T14:00:00-04:00', title: 'FOMC rate decision', src: 'Federal Reserve', imp: 'high', url: 'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm' },
-  { at: '2026-10-28T14:30:00-04:00', title: 'Fed press conference', src: 'Federal Reserve', imp: 'high', url: 'https://www.youtube.com/@federalreserve/live' },
-  { at: '2026-10-29T08:30:00-04:00', title: 'GDP, Q3 advance estimate', src: 'BEA', imp: 'high', url: 'https://www.bea.gov/news/schedule' },
-  { at: '2026-10-29T08:30:00-04:00', title: 'PCE inflation & personal income', src: 'BEA', imp: 'high', url: 'https://www.bea.gov/news/schedule' },
-  { at: '2026-10-29T08:30:00-04:00', title: 'Weekly jobless claims', src: 'Dept. of Labor', imp: 'med', url: 'https://www.dol.gov/ui/data.pdf' },
-  { at: '2026-11-02T10:00:00-05:00', title: 'ISM manufacturing', src: 'ISM', imp: 'med', url: 'https://www.ismworld.org/supply-management-news-and-reports/reports/ism-report-on-business/' },
-  { at: '2026-11-03T10:00:00-05:00', title: 'Job openings (JOLTS)', src: 'BLS', imp: 'med', url: 'https://www.bls.gov/schedule/news_release/', sample: true },
-  { at: '2026-11-04T08:30:00-05:00', title: 'Trade balance', src: 'BEA', imp: 'med', url: 'https://www.bea.gov/news/schedule' },
-  { at: '2026-11-04T10:00:00-05:00', title: 'ISM services', src: 'ISM', imp: 'med', url: 'https://www.ismworld.org/supply-management-news-and-reports/reports/ism-report-on-business/' },
-  { at: '2026-11-05T08:30:00-05:00', title: 'Weekly jobless claims', src: 'Dept. of Labor', imp: 'med', url: 'https://www.dol.gov/ui/data.pdf' },
-  { at: '2026-11-06T08:30:00-05:00', title: 'Jobs report: payrolls & unemployment', src: 'BLS', imp: 'high', url: 'https://www.bls.gov/schedule/news_release/empsit.htm', sample: true },
-  { at: '2026-11-10T08:30:00-05:00', title: 'CPI inflation', src: 'BLS', imp: 'high', url: 'https://www.bls.gov/schedule/news_release/cpi.htm', sample: true },
+  { at: '2026-10-28T14:00:00-04:00', title: 'FOMC rate decision', src: 'Federal Reserve', imp: 'high' },
+  { at: '2026-10-28T14:30:00-04:00', title: 'Fed press conference', src: 'Federal Reserve', imp: 'high' },
+  { at: '2026-10-29T08:30:00-04:00', title: 'GDP, Q3 advance estimate', src: 'BEA', imp: 'high' },
+  { at: '2026-10-29T08:30:00-04:00', title: 'PCE inflation & personal income', src: 'BEA', imp: 'high' },
+  { at: '2026-10-29T08:30:00-04:00', title: 'Weekly jobless claims', src: 'Dept. of Labor', imp: 'med' },
+  { at: '2026-11-02T10:00:00-05:00', title: 'ISM manufacturing', src: 'ISM', imp: 'med' },
+  { at: '2026-11-03T10:00:00-05:00', title: 'Job openings (JOLTS)', src: 'BLS', imp: 'med', sample: true },
+  { at: '2026-11-04T08:30:00-05:00', title: 'Trade balance', src: 'BEA', imp: 'med' },
+  { at: '2026-11-04T10:00:00-05:00', title: 'ISM services', src: 'ISM', imp: 'med' },
+  { at: '2026-11-05T08:30:00-05:00', title: 'Weekly jobless claims', src: 'Dept. of Labor', imp: 'med' },
+  { at: '2026-11-06T08:30:00-05:00', title: 'Jobs report: payrolls & unemployment', src: 'BLS', imp: 'high', sample: true },
+  { at: '2026-11-10T08:30:00-05:00', title: 'CPI inflation', src: 'BLS', imp: 'high', sample: true },
 ];
 function drawCalendar() {
-  const big5 = document.documentElement.dataset.cal === 'big5';
   const now = Date.now(), until = now + 14 * 864e5;
   const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
-  const evs = CAL.filter((e) => (!big5 || e.imp === 'high') && Date.parse(e.at) >= startOfToday && Date.parse(e.at) <= until)
+  const evs = CAL.filter((e) => Date.parse(e.at) >= startOfToday && Date.parse(e.at) <= until)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const list = document.getElementById('cal-list');
   list.replaceChildren();
@@ -557,7 +540,7 @@ function drawCalendar() {
       h.textContent = (lastDay === today ? 'Today · ' : lastDay === tomorrow ? 'Tomorrow · ' : '') + label;
       list.appendChild(h);
     }
-    const a = document.createElement('a'); a.className = 'cr-ev'; a.href = e.url; a.target = '_blank'; a.rel = 'noopener';
+    const a = document.createElement('div'); a.className = 'cr-ev';
     const t = document.createElement('span'); t.className = 'cr-ev-time'; t.textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const m = document.createElement('span'); m.className = 'cr-ev-main';
     const ti = document.createElement('span'); ti.className = 'cr-ev-title'; ti.textContent = e.title + (e.sample ? ' ◇' : '');
@@ -574,31 +557,12 @@ function showView(v) {
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
   document.getElementById('view-rates').hidden = v !== 'rates';
   document.getElementById('view-calendar').hidden = v !== 'calendar';
-  document.getElementById('daily-note').hidden = v !== 'rates';
+  document.getElementById('view-note').textContent = v === 'rates' ? 'Rates below update once each business day.' : 'Upcoming US economic releases';
   if (v === 'calendar') drawCalendar(); else render();   // charts measure their width, so redraw once visible
   try { localStorage.setItem('view', v); } catch (e) {}
 }
 document.getElementById('tabs').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-view]'); if (b) showView(b.dataset.view); });
 
-// ---- Review switcher: ?review=1 shows toggles for list (full / big 5) and tab placement (top / bottom) ----
-(function () {
-  const q = new URLSearchParams(location.search), root = document.documentElement;
-  root.dataset.tabs = q.get('tabs') || 'top';
-  root.dataset.cal = q.get('cal') || 'full';
-  if (!q.has('review')) return;
-  const box = document.createElement('div'); box.className = 'cr-review';
-  [['List', 'cal', [['full', 'Full'], ['big5', 'Big 5']]], ['Tabs', 'tabs', [['top', 'Top'], ['bottom', 'Bottom']]]].forEach(([label, key, opts]) => {
-    const row = document.createElement('div'); const b = document.createElement('b'); b.textContent = label; row.appendChild(b);
-    opts.forEach(([val, txt]) => {
-      const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = txt;
-      btn.setAttribute('aria-pressed', String(root.dataset[key] === val));
-      btn.onclick = () => { root.dataset[key] = val; row.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === btn))); drawCalendar(); };
-      row.appendChild(btn);
-    });
-    box.appendChild(row);
-  });
-  document.body.appendChild(box);
-})();
 let startView = 'rates';
 try { startView = localStorage.getItem('view') || 'rates'; } catch (e) {}
 showView(new URLSearchParams(location.search).get('view') || startView);
