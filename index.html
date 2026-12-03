@@ -147,6 +147,26 @@ body::before {
 [data-season="halloween"] .cr-install { background: rgba(255, 255, 255, .08); }
 .cr-word { position: relative; display: inline-block; }
 [data-season="halloween"] .cr-bats { display: block; position: absolute; left: 100%; top: -18px; width: 60px; margin-left: -6px; overflow: visible; pointer-events: none; }
+
+/* ---- Section tabs ---- */
+.cr-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .35); border: 1px solid var(--ink-line); }
+.cr-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: .9rem; font-weight: 600; color: var(--ink-muted); background: transparent; border: 0; border-radius: 999px; padding: 8px 0; cursor: pointer; }
+.cr-tabs button[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 4px rgba(24, 36, 47, .2); }
+.cr-tabs svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[data-season="halloween"] .cr-tabs { background: rgba(255, 255, 255, .08); }
+
+/* ---- Calendar list ---- */
+.cr-sample { margin: 0 0 4px; font-size: .75rem; color: var(--muted); }
+.cr-day { margin: 10px 0 4px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cr-ev { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--fg); text-decoration: none; }
+.cr-ev-time { flex: none; width: 4.6em; font-size: .85rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+.cr-ev-main { flex: 1; min-width: 0; }
+.cr-ev-title { font-weight: 600; font-size: .95rem; }
+.cr-ev-src { display: block; font-size: .75rem; color: var(--muted); }
+.cr-imp { flex: none; width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; align-self: flex-start; }
+.cr-imp.high { background: #ff6b5a; } .cr-imp.med { background: #f2b544; }
+.cr-empty { color: var(--muted); padding: 12px 0; }
+
 </style>
 </head>
 <body>
@@ -170,8 +190,13 @@ body::before {
       <span class="cr-livebar-text" id="event-text"></span>
       <span class="cr-livebar-go" aria-hidden="true">→</span>
     </a>
-    <p class="cr-daily">Rates below update once each business day.</p>
   </header>
+  <nav class="cr-tabs" id="tabs" aria-label="Sections">
+    <button type="button" data-view="rates" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15l4-5 3 3 6-8"/></svg><span>Rates</span></button>
+    <button type="button" data-view="calendar" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span>Calendar</span></button>
+  </nav>
+  <p class="cr-daily" id="view-note">Rates below update once each business day.</p>
+  <div id="view-rates">
   <section class="cr-tiles" id="tiles">
     <div class="cr-card" data-tenor="5-year"></div>
     <div class="cr-card" data-tenor="7-year"></div>
@@ -208,6 +233,10 @@ body::before {
       <p class="cr-note" id="sofr-note">Daily SOFR and its 30-day average (New York Fed), %</p>
       <div class="cr-chart" id="sofr-chart"></div>
     </div>
+  </section>
+  </div>
+  <section class="cr-card cr-cal" id="view-calendar" hidden>
+    <div id="cal-list"></div>
   </section>
   <div class="cr-install" id="install">
     <b>Add rates to your Home Screen</b>
@@ -453,9 +482,18 @@ if (navigator.standalone) document.getElementById('install').hidden = true;   //
 
 // Scheduled links (e.g. Fed press conferences). Times are exact instants, so each visitor sees their own local time.
 // Preview a moment with ?now=2026-10-28T14:45:00-04:00
+// Every FOMC meeting (federalreserve.gov calendar): pill from 6 am ET, LIVE at the 2:30 pm ET press conference, gone at 4:30
+const FED_LIVE = 'https://www.youtube.com/@federalreserve/live';
 const EVENTS = [
-  { title: 'Fed press conference', url: 'https://www.youtube.com/@federalreserve/live',
-    show: '2026-10-28T06:00:00-04:00', start: '2026-10-28T14:30:00-04:00', end: '2026-10-28T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2026-10-28T06:00:00-04:00', start: '2026-10-28T14:30:00-04:00', end: '2026-10-28T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2026-12-09T06:00:00-05:00', start: '2026-12-09T14:30:00-05:00', end: '2026-12-09T16:30:00-05:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-01-27T06:00:00-05:00', start: '2027-01-27T14:30:00-05:00', end: '2027-01-27T16:30:00-05:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-03-17T06:00:00-04:00', start: '2027-03-17T14:30:00-04:00', end: '2027-03-17T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-04-28T06:00:00-04:00', start: '2027-04-28T14:30:00-04:00', end: '2027-04-28T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-06-09T06:00:00-04:00', start: '2027-06-09T14:30:00-04:00', end: '2027-06-09T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-07-28T06:00:00-04:00', start: '2027-07-28T14:30:00-04:00', end: '2027-07-28T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-09-15T06:00:00-04:00', start: '2027-09-15T14:30:00-04:00', end: '2027-09-15T16:30:00-04:00' },
+  { title: 'Fed press conference', url: FED_LIVE, show: '2027-10-27T06:00:00-04:00', start: '2027-10-27T14:30:00-04:00', end: '2027-10-27T16:30:00-04:00' },
 ];
 function drawEvent() {
   const q = new URLSearchParams(location.search).get('now');
@@ -473,6 +511,276 @@ function drawEvent() {
 }
 drawEvent();
 setInterval(drawEvent, 60000);
+
+// ---- Calendar ----
+// Release dates Oct 2026 - Oct 2027 from the Fed, BEA, Census and BLS schedules; ISM and jobless claims follow their usual pattern.
+// imp: 'high' = jobs report, CPI, FOMC, GDP advance, PCE; 'med' = other market movers
+const CAL = [
+  { at: '2026-10-28T14:00:00-04:00', title: "FOMC rate decision", src: 'Federal Reserve', imp: 'high' },
+  { at: '2026-10-28T14:30:00-04:00', title: "Fed press conference", src: 'Federal Reserve', imp: 'high' },
+  { at: '2026-10-29T08:30:00-04:00', title: "GDP, Q3 2026 advance estimate", src: 'BEA', imp: 'high' },
+  { at: '2026-10-29T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2026-10-29T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2026-10-30T08:30:00-04:00', title: "Employment cost index", src: 'BLS', imp: 'med' },
+  { at: '2026-11-02T10:00:00-05:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2026-11-04T08:30:00-05:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2026-11-04T10:00:00-05:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2026-11-05T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2026-11-06T08:30:00-05:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2026-11-10T08:30:00-05:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2026-11-12T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2026-11-13T08:30:00-05:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2026-11-17T08:30:00-05:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2026-11-18T08:30:00-05:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2026-11-19T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2026-11-25T08:30:00-05:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2026-11-25T08:30:00-05:00', title: "GDP, Q3 2026 second estimate", src: 'BEA', imp: 'med' },
+  { at: '2026-11-25T08:30:00-05:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2026-11-25T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2026-11-25T10:00:00-05:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2026-12-01T10:00:00-05:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2026-12-01T10:00:00-05:00', title: "Job openings, JOLTS", src: 'BLS', imp: 'med' },
+  { at: '2026-12-03T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2026-12-03T10:00:00-05:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2026-12-04T08:30:00-05:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2026-12-08T08:30:00-05:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2026-12-09T14:00:00-05:00', title: "FOMC rate decision + projections", src: 'Federal Reserve', imp: 'high' },
+  { at: '2026-12-09T14:30:00-05:00', title: "Fed press conference", src: 'Federal Reserve', imp: 'high' },
+  { at: '2026-12-10T08:30:00-05:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2026-12-10T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2026-12-15T08:30:00-05:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2026-12-16T08:30:00-05:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2026-12-17T08:30:00-05:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2026-12-17T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2026-12-23T08:30:00-05:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2026-12-23T08:30:00-05:00', title: "GDP, Q3 2026 third estimate", src: 'BEA', imp: 'med' },
+  { at: '2026-12-23T08:30:00-05:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2026-12-23T10:00:00-05:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2026-12-24T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2026-12-31T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-01-04T10:00:00-05:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-01-06T10:00:00-05:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2027-01-07T08:30:00-05:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2027-01-07T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-01-08T08:30:00-05:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2027-01-13T08:30:00-05:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2027-01-14T08:30:00-05:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2027-01-14T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-01-15T08:30:00-05:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2027-01-20T08:30:00-05:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2027-01-21T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-01-27T08:30:00-05:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2027-01-27T10:00:00-05:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2027-01-27T14:00:00-05:00', title: "FOMC rate decision", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-01-27T14:30:00-05:00', title: "Fed press conference", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-01-28T08:30:00-05:00', title: "GDP, Q4 2026 advance estimate", src: 'BEA', imp: 'high' },
+  { at: '2027-01-28T08:30:00-05:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2027-01-28T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-01-29T08:30:00-05:00', title: "Employment cost index", src: 'BLS', imp: 'med' },
+  { at: '2027-02-01T10:00:00-05:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-02-03T10:00:00-05:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2027-02-04T08:30:00-05:00', title: "Trade balance (December)", src: 'BEA / Census', imp: 'med' },
+  { at: '2027-02-04T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-02-05T08:30:00-05:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2027-02-11T08:30:00-05:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2027-02-11T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-02-12T08:30:00-05:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2027-02-17T08:30:00-05:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2027-02-18T08:30:00-05:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2027-02-18T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-02-24T10:00:00-05:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2027-02-25T08:30:00-05:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2027-02-25T08:30:00-05:00', title: "GDP, Q4 2026 second estimate", src: 'BEA', imp: 'med' },
+  { at: '2027-02-25T08:30:00-05:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2027-02-25T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-03-01T10:00:00-05:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-03-03T10:00:00-05:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2027-03-04T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-03-05T08:30:00-05:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2027-03-09T08:30:00-05:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2027-03-10T08:30:00-05:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2027-03-11T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-03-12T08:30:00-05:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2027-03-16T08:30:00-04:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2027-03-17T08:30:00-04:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2027-03-17T14:00:00-04:00', title: "FOMC rate decision + projections", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-03-17T14:30:00-04:00', title: "Fed press conference", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-03-18T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-03-23T10:00:00-04:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2027-03-25T08:30:00-04:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2027-03-25T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-03-31T08:30:00-04:00', title: "GDP, Q4 2026 third estimate", src: 'BEA', imp: 'med' },
+  { at: '2027-03-31T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2027-04-01T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-04-01T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-04-02T08:30:00-04:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2027-04-05T10:00:00-04:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2027-04-06T08:30:00-04:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2027-04-08T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-04-13T08:30:00-04:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2027-04-14T08:30:00-04:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2027-04-15T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-04-16T08:30:00-04:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2027-04-20T08:30:00-04:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2027-04-22T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-04-23T10:00:00-04:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2027-04-27T08:30:00-04:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2027-04-28T14:00:00-04:00', title: "FOMC rate decision", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-04-28T14:30:00-04:00', title: "Fed press conference", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-04-29T08:30:00-04:00', title: "GDP, Q1 2027 advance estimate", src: 'BEA', imp: 'high' },
+  { at: '2027-04-29T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2027-04-29T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-04-30T08:30:00-04:00', title: "Employment cost index", src: 'BLS', imp: 'med' },
+  { at: '2027-05-03T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-05-05T08:30:00-04:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2027-05-05T10:00:00-04:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2027-05-06T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-05-07T08:30:00-04:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2027-05-12T08:30:00-04:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2027-05-13T08:30:00-04:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2027-05-13T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-05-14T08:30:00-04:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2027-05-18T08:30:00-04:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2027-05-20T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-05-25T10:00:00-04:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2027-05-27T08:30:00-04:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2027-05-27T08:30:00-04:00', title: "GDP, Q1 2027 second estimate", src: 'BEA', imp: 'med' },
+  { at: '2027-05-27T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2027-05-27T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-06-01T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-06-03T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-06-03T10:00:00-04:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2027-06-04T08:30:00-04:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2027-06-09T08:30:00-04:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2027-06-09T14:00:00-04:00', title: "FOMC rate decision + projections", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-06-09T14:30:00-04:00', title: "Fed press conference", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-06-10T08:30:00-04:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2027-06-10T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-06-11T08:30:00-04:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2027-06-16T08:30:00-04:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2027-06-17T08:30:00-04:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2027-06-17T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-06-24T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-06-24T10:00:00-04:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2027-06-25T08:30:00-04:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2027-06-25T08:30:00-04:00', title: "GDP, Q1 2027 third estimate", src: 'BEA', imp: 'med' },
+  { at: '2027-06-25T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2027-07-01T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-07-01T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-07-02T08:30:00-04:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2027-07-06T10:00:00-04:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2027-07-07T08:30:00-04:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2027-07-08T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-07-14T08:30:00-04:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2027-07-15T08:30:00-04:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2027-07-15T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-07-16T08:30:00-04:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2027-07-20T08:30:00-04:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2027-07-22T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-07-26T10:00:00-04:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2027-07-28T08:30:00-04:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2027-07-28T14:00:00-04:00', title: "FOMC rate decision", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-07-28T14:30:00-04:00', title: "Fed press conference", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-07-29T08:30:00-04:00', title: "GDP, Q2 2027 advance estimate", src: 'BEA', imp: 'high' },
+  { at: '2027-07-29T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2027-07-29T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-07-30T08:30:00-04:00', title: "Employment cost index", src: 'BLS', imp: 'med' },
+  { at: '2027-08-02T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-08-04T10:00:00-04:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2027-08-05T08:30:00-04:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2027-08-05T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-08-06T08:30:00-04:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2027-08-10T08:30:00-04:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2027-08-11T08:30:00-04:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2027-08-12T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-08-16T08:30:00-04:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2027-08-17T08:30:00-04:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2027-08-19T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-08-24T10:00:00-04:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2027-08-25T08:30:00-04:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2027-08-25T08:30:00-04:00', title: "GDP, Q2 2027 second estimate", src: 'BEA', imp: 'med' },
+  { at: '2027-08-25T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2027-08-26T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-09-01T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-09-02T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-09-03T08:30:00-04:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2027-09-03T10:00:00-04:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2027-09-08T08:30:00-04:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2027-09-09T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-09-10T08:30:00-04:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2027-09-14T08:30:00-04:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2027-09-15T14:00:00-04:00', title: "FOMC rate decision + projections", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-09-15T14:30:00-04:00', title: "Fed press conference", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-09-16T08:30:00-04:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2027-09-16T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-09-21T08:30:00-04:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2027-09-23T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-09-24T10:00:00-04:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2027-09-27T08:30:00-04:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2027-09-30T08:30:00-04:00', title: "GDP, Q2 2027 third estimate", src: 'BEA', imp: 'med' },
+  { at: '2027-09-30T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2027-09-30T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-10-01T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-10-05T10:00:00-04:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2027-10-06T08:30:00-04:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2027-10-07T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-10-08T08:30:00-04:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
+  { at: '2027-10-14T08:30:00-04:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
+  { at: '2027-10-14T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-10-15T08:30:00-04:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
+  { at: '2027-10-15T08:30:00-04:00', title: "Retail sales", src: 'Census', imp: 'med' },
+  { at: '2027-10-19T08:30:00-04:00', title: "Housing starts & permits", src: 'Census', imp: 'med' },
+  { at: '2027-10-21T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-10-26T10:00:00-04:00', title: "New home sales", src: 'Census', imp: 'med' },
+  { at: '2027-10-27T08:30:00-04:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
+  { at: '2027-10-27T14:00:00-04:00', title: "FOMC rate decision", src: 'Federal Reserve', imp: 'high' },
+  { at: '2027-10-27T14:30:00-04:00', title: "Fed press conference", src: 'Federal Reserve', imp: 'high' },
+];
+function drawCalendar() {
+  const now = Date.now(), until = now + 14 * 864e5;
+  const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
+  const evs = CAL.filter((e) => Date.parse(e.at) >= startOfToday && Date.parse(e.at) <= until)
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const list = document.getElementById('cal-list');
+  list.replaceChildren();
+  if (!evs.length) { const p = document.createElement('p'); p.className = 'cr-empty'; p.textContent = 'No major releases in the next two weeks.'; list.appendChild(p); return; }
+  const today = new Date().toDateString(), tomorrow = new Date(Date.now() + 864e5).toDateString();
+  let lastDay = '';
+  evs.forEach((e) => {
+    const d = new Date(e.at);
+    if (d.toDateString() !== lastDay) {
+      lastDay = d.toDateString();
+      const h = document.createElement('div'); h.className = 'cr-day';
+      const label = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      h.textContent = (lastDay === today ? 'Today · ' : lastDay === tomorrow ? 'Tomorrow · ' : '') + label;
+      list.appendChild(h);
+    }
+    const a = document.createElement('div'); a.className = 'cr-ev';
+    const t = document.createElement('span'); t.className = 'cr-ev-time'; t.textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const m = document.createElement('span'); m.className = 'cr-ev-main';
+    const ti = document.createElement('span'); ti.className = 'cr-ev-title'; ti.textContent = e.title;
+    const sr = document.createElement('span'); sr.className = 'cr-ev-src'; sr.textContent = e.src;
+    m.append(ti, sr);
+    const dot = document.createElement('span'); dot.className = 'cr-imp ' + e.imp; dot.title = e.imp === 'high' ? 'High impact' : 'Medium impact';
+    a.append(t, m, dot);
+    list.appendChild(a);
+  });
+}
+
+// ---- Tabs ----
+function showView(v) {
+  document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  document.getElementById('view-rates').hidden = v !== 'rates';
+  document.getElementById('view-calendar').hidden = v !== 'calendar';
+  document.getElementById('view-note').textContent = v === 'rates' ? 'Rates below update once each business day.' : 'Upcoming US economic releases';
+  if (v === 'calendar') drawCalendar(); else render();   // charts measure their width, so redraw once visible
+  try { localStorage.setItem('view', v); } catch (e) {}
+}
+document.getElementById('tabs').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-view]'); if (b) showView(b.dataset.view); });
+
+let startView = 'rates';
+try { startView = localStorage.getItem('view') || 'rates'; } catch (e) {}
+showView(new URLSearchParams(location.search).get('view') || startView);
 render();
 load();
 </script>
