@@ -35,7 +35,7 @@
   --panel: #5d6b78; --panel-deep: #4d5a66; --fg: #f3f6f9; --muted: #c5d0da; --line: rgba(255, 255, 255, .14);
   --grid: rgba(255, 255, 255, .12); --axis: rgba(255, 255, 255, .30); --rule: rgba(255, 255, 255, .6);
   --ok: #8ff0c4; --bad: #ffab9e;
-  --s1: #7ff0d0; --s2: #ffd27a; --s3: #bcd8ff;
+  --s1: #7ff0d0; --s2: #ffd27a; --s3: #bcd8ff; --s4: #f5a8e4;
   --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
   color-scheme: light;
@@ -93,7 +93,7 @@ body::before {
 .cr-big { font-family: var(--serif); font-size: 1.9rem; font-variant-numeric: tabular-nums; margin: 2px 0; }
 .cr-chg { font-size: .8rem; font-variant-numeric: tabular-nums; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
 .cr-up { color: var(--bad); } .cr-down { color: var(--ok); }
-.cr-chart { position: relative; min-height: 300px; touch-action: pan-y; }
+.cr-chart { position: relative; min-height: 340px; touch-action: pan-y; }
 .cr-chart svg { display: block; }
 .cr-chart svg text { fill: var(--muted); font-size: 12px; }
 .cr-tip { position: absolute; pointer-events: none; background: var(--panel-deep); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.18); padding: 6px 10px; font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; display: none; }
@@ -132,7 +132,7 @@ body::before {
   --ink: #fbefe2; --ink-muted: #e3cbb8; --ink-line: rgba(255, 228, 205, .28);
   --panel: #2f2b35; --panel-deep: #1f1c25; --fg: #f7efe6; --muted: #cdbfb3; --line: rgba(255, 138, 45, .5);
   --ok: #a3e67f; --bad: #ff8f7c;
-  --s1: #ff9a3c; --s2: #c7a0ff; --s3: #a3e67f;
+  --s1: #ff9a3c; --s2: #c7a0ff; --s3: #a3e67f; --s4: #7fd4ff;
   color-scheme: dark;
 }
 [data-season="halloween"] body::before {
@@ -155,8 +155,10 @@ body::before {
 .cr-tabs svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 [data-season="halloween"] .cr-tabs { background: rgba(255, 255, 255, .08); }
 
+#view-rates { display: flex; flex-direction: column; gap: 16px; }
+#view-rates[hidden] { display: none; }
+
 /* ---- Calendar list ---- */
-.cr-sample { margin: 0 0 4px; font-size: .75rem; color: var(--muted); }
 .cr-day { margin: 10px 0 4px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .cr-ev { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--fg); text-decoration: none; }
 .cr-ev-time { flex: none; width: 4.6em; font-size: .85rem; font-variant-numeric: tabular-nums; color: var(--muted); }
@@ -207,8 +209,8 @@ body::before {
   <section class="cr-grid">
     <div class="cr-card" id="curve">
       <div class="cr-cardhead">
-        <h2>Treasury yields</h2>
-        <div class="cr-range" role="group" aria-label="Treasury chart range" data-chart="ust">
+        <h2>Treasuries and SOFR</h2>
+        <div class="cr-range" role="group" aria-label="Chart range" data-chart="ust">
           <button type="button" data-range="12M">12M</button>
           <button type="button" data-range="6M">6M</button>
           <button type="button" data-range="3M">3M</button>
@@ -216,22 +218,8 @@ body::before {
           <button type="button" data-range="1W">1W</button>
         </div>
       </div>
-      <p class="cr-note" id="ust-note">Daily par yield curve, constant-maturity, %</p>
+      <p class="cr-note" id="ust-note">Treasury yields and SOFR, %</p>
       <div class="cr-chart" id="ust-chart"></div>
-    </div>
-    <div class="cr-card" id="sofr">
-      <div class="cr-cardhead">
-        <h2>SOFR</h2>
-        <div class="cr-range" role="group" aria-label="SOFR chart range" data-chart="sofr">
-          <button type="button" data-range="12M">12M</button>
-          <button type="button" data-range="6M">6M</button>
-          <button type="button" data-range="3M">3M</button>
-          <button type="button" data-range="1M">1M</button>
-          <button type="button" data-range="1W">1W</button>
-        </div>
-      </div>
-      <p class="cr-note" id="sofr-note">Daily SOFR and its 30-day average (New York Fed), %</p>
-      <div class="cr-chart" id="sofr-chart"></div>
     </div>
   </section>
   </div>
@@ -250,7 +238,7 @@ body::before {
   <p class="cr-foot" id="foot">Sources: U.S. Treasury daily par yield curve; Federal Reserve Bank of New York. For informational purposes only. Anonymous visit counts via Cloudflare Web Analytics; no cookies.</p>
 </div>
 <script>
-const COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)'];
+const COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)'];
 const byDate = (a, b) => String(a.date).localeCompare(String(b.date));
 const pct = (v) => Number(v).toFixed(2) + '%';
 const bp = (v) => (v > 0 ? '+' : '') + v;
@@ -340,7 +328,7 @@ function drawLines(box, failed, rows, names, dp) {
   if (!rows.length) return;
   const ok = (v) => v !== null && v !== undefined && !Number.isNaN(v);
   const fv = (v) => v.toFixed(dp) + '%';
-  const W = Math.max(280, box.clientWidth), H = 300;
+  const W = Math.max(280, box.clientWidth), H = 340;
   const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`);
   const all = rows.flatMap((r) => r.v.filter(ok));
   const y = d3.scaleLinear([d3.min(all) - 0.05, d3.max(all) + 0.05], [H - 24, 8]).nice();
@@ -421,11 +409,19 @@ const toRows = (data, keys) => data.map((r) => ({
 
 let DATA = null, FAILED = false;
 const RANGE_NAMES = { '1W': 'past week', '1M': 'past month', '3M': 'past 3 months', '6M': 'past 6 months', '12M': 'past 12 months' };
-// each chart: its rows, series, caption and remembered range (stored as `${id}Range`)
+// the chart's rows, series, caption and remembered range (stored as `${id}Range`)
 const CHARTS = {
-  ust: { rows: () => DATA && DATA.treasury, keys: ['ust5', 'ust7', 'ust10'], names: ['5-yr', '7-yr', '10-yr'], note: 'Daily par yield curve', range: '3M' },
-  sofr: { rows: () => DATA && DATA.sofr, keys: ['sofr', 'avg30'], names: ['SOFR', '30-day avg'], note: 'Daily SOFR and its 30-day average (New York Fed)', range: '3M' },
+  ust: { rows: () => DATA && chartRows(DATA), keys: ['ust5', 'ust7', 'ust10', 'sofr'], names: ['5-yr', '7-yr', '10-yr', 'SOFR'], note: 'Treasury yields and SOFR', range: '3M' },
 };
+// Treasury's dates (so the chart matches the tiles) with SOFR alongside, plus any newer SOFR
+function chartRows({ treasury, sofr }) {
+  const bySofr = new Map(sofr.filter((r) => r.sofr != null).map((r) => [r.date, r.sofr]));
+  const last = [...treasury].sort(byDate).pop().date;
+  return [
+    ...treasury.map((r) => ({ ...r, sofr: bySofr.get(r.date) })),
+    ...[...bySofr].filter(([date]) => date > last).map(([date, v]) => ({ date, sofr: v })),
+  ];
+}
 for (const id in CHARTS) { try { CHARTS[id].range = localStorage.getItem(id + 'Range') || CHARTS[id].range; } catch (e) {} }
 
 function drawChart(id) {
@@ -450,7 +446,6 @@ function render() {
   const S = DATA ? sofrLatest(DATA.sofr) : null;
   drawTiles(L, S);
   drawChart('ust');
-  drawChart('sofr');
   const foot = document.getElementById('foot');
   foot.textContent = 'Sources: U.S. Treasury daily par yield curve; Federal Reserve Bank of New York.'
     + (DATA ? ' Last updated ' + new Date(DATA.updated).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + '.' : '')
@@ -559,6 +554,7 @@ const CAL = [
   { at: '2026-12-24T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2026-12-31T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-01-04T10:00:00-05:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-01-05T10:00:00-05:00', title: "Job openings, JOLTS", src: 'BLS', imp: 'med' },
   { at: '2027-01-06T10:00:00-05:00', title: "ISM services", src: 'ISM', imp: 'med' },
   { at: '2027-01-07T08:30:00-05:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
   { at: '2027-01-07T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
@@ -578,6 +574,7 @@ const CAL = [
   { at: '2027-01-28T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-01-29T08:30:00-05:00', title: "Employment cost index", src: 'BLS', imp: 'med' },
   { at: '2027-02-01T10:00:00-05:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-02-02T10:00:00-05:00', title: "Job openings, JOLTS", src: 'BLS', imp: 'med' },
   { at: '2027-02-03T10:00:00-05:00', title: "ISM services", src: 'ISM', imp: 'med' },
   { at: '2027-02-04T08:30:00-05:00', title: "Trade balance (December)", src: 'BEA / Census', imp: 'med' },
   { at: '2027-02-04T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
@@ -598,6 +595,7 @@ const CAL = [
   { at: '2027-03-04T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-03-05T08:30:00-05:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
   { at: '2027-03-09T08:30:00-05:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
+  { at: '2027-03-09T10:00:00-05:00', title: "Job openings, JOLTS", src: 'BLS', imp: 'med' },
   { at: '2027-03-10T08:30:00-05:00', title: "CPI inflation", src: 'BLS', imp: 'high' },
   { at: '2027-03-11T08:30:00-05:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-03-12T08:30:00-05:00', title: "Producer prices, PPI", src: 'BLS', imp: 'med' },
@@ -609,6 +607,7 @@ const CAL = [
   { at: '2027-03-23T10:00:00-04:00', title: "New home sales", src: 'Census', imp: 'med' },
   { at: '2027-03-25T08:30:00-04:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
   { at: '2027-03-25T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-03-30T10:00:00-04:00', title: "Job openings, JOLTS", src: 'BLS', imp: 'med' },
   { at: '2027-03-31T08:30:00-04:00', title: "GDP, Q4 2026 third estimate", src: 'BEA', imp: 'med' },
   { at: '2027-03-31T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
   { at: '2027-04-01T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
@@ -632,6 +631,7 @@ const CAL = [
   { at: '2027-04-29T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-04-30T08:30:00-04:00', title: "Employment cost index", src: 'BLS', imp: 'med' },
   { at: '2027-05-03T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-05-04T10:00:00-04:00', title: "Job openings, JOLTS", src: 'BLS', imp: 'med' },
   { at: '2027-05-05T08:30:00-04:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
   { at: '2027-05-05T10:00:00-04:00', title: "ISM services", src: 'ISM', imp: 'med' },
   { at: '2027-05-06T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
@@ -648,6 +648,7 @@ const CAL = [
   { at: '2027-05-27T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
   { at: '2027-05-27T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-06-01T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-06-02T10:00:00-04:00', title: "Job openings, JOLTS", src: 'BLS', imp: 'med' },
   { at: '2027-06-03T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-06-03T10:00:00-04:00', title: "ISM services", src: 'ISM', imp: 'med' },
   { at: '2027-06-04T08:30:00-04:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
@@ -665,6 +666,7 @@ const CAL = [
   { at: '2027-06-25T08:30:00-04:00', title: "Durable goods orders", src: 'Census', imp: 'med' },
   { at: '2027-06-25T08:30:00-04:00', title: "GDP, Q1 2027 third estimate", src: 'BEA', imp: 'med' },
   { at: '2027-06-25T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
+  { at: '2027-06-29T10:00:00-04:00', title: "Job openings, JOLTS", src: 'BLS', imp: 'med' },
   { at: '2027-07-01T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-07-01T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
   { at: '2027-07-02T08:30:00-04:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
@@ -686,6 +688,7 @@ const CAL = [
   { at: '2027-07-29T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-07-30T08:30:00-04:00', title: "Employment cost index", src: 'BLS', imp: 'med' },
   { at: '2027-08-02T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
+  { at: '2027-08-03T10:00:00-04:00', title: "Job openings, JOLTS", src: 'BLS', imp: 'med' },
   { at: '2027-08-04T10:00:00-04:00', title: "ISM services", src: 'ISM', imp: 'med' },
   { at: '2027-08-05T08:30:00-04:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
   { at: '2027-08-05T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
@@ -701,6 +704,7 @@ const CAL = [
   { at: '2027-08-25T08:30:00-04:00', title: "GDP, Q2 2027 second estimate", src: 'BEA', imp: 'med' },
   { at: '2027-08-25T08:30:00-04:00', title: "PCE inflation & personal income", src: 'BEA', imp: 'high' },
   { at: '2027-08-26T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
+  { at: '2027-08-31T10:00:00-04:00', title: "Job openings, JOLTS", src: 'BLS', imp: 'med' },
   { at: '2027-09-01T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
   { at: '2027-09-02T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-09-03T08:30:00-04:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
@@ -722,6 +726,7 @@ const CAL = [
   { at: '2027-09-30T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-10-01T10:00:00-04:00', title: "ISM manufacturing", src: 'ISM', imp: 'med' },
   { at: '2027-10-05T10:00:00-04:00', title: "ISM services", src: 'ISM', imp: 'med' },
+  { at: '2027-10-05T10:00:00-04:00', title: "Job openings, JOLTS", src: 'BLS', imp: 'med' },
   { at: '2027-10-06T08:30:00-04:00', title: "Trade balance", src: 'BEA / Census', imp: 'med' },
   { at: '2027-10-07T08:30:00-04:00', title: "Weekly jobless claims", src: 'Dept. of Labor', imp: 'med' },
   { at: '2027-10-08T08:30:00-04:00', title: "Jobs report: payrolls & unemployment", src: 'BLS', imp: 'high' },
