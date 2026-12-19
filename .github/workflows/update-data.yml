@@ -35,5 +35,11 @@ jobs:
           git add data/rates.json
           git diff --cached --quiet && exit 0
           git commit -m "Update rates $(date -u +%F)"
-          git pull --rebase origin main
-          git push
+          # retry a brief GitHub glitch; if an earlier push did land, the next one is a no-op
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push; then exit 0; fi
+            echo "Save attempt $attempt of 3 failed"
+            git rebase --abort 2>/dev/null || true
+            if [ "$attempt" -lt 3 ]; then sleep 30; fi
+          done
+          exit 1

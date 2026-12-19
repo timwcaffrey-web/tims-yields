@@ -8,6 +8,7 @@ import datetime as dt
 import io
 import json
 import pathlib
+import time
 import urllib.error
 import urllib.request
 
@@ -25,6 +26,21 @@ NYFED_URL = "https://markets.newyorkfed.org/api/rates/secured/{kind}/search.json
 def get(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
         return r.read().decode("utf-8")
+
+
+def with_retries(fetch, today, tries=3, wait=30):
+    """Ride out a brief glitch at the source before calling it a failure."""
+    for attempt in range(1, tries + 1):
+        try:
+            rows = fetch(today)
+            if not rows:
+                raise ValueError("came back empty")
+            return rows
+        except Exception as e:
+            print(f"{fetch.__name__}: attempt {attempt} of {tries} failed: {e!r}", flush=True)
+            if attempt == tries:
+                raise
+            time.sleep(wait)
 
 
 def num(s):
@@ -81,9 +97,7 @@ def main():
     # one source failing must not hold back the other: keep its previous data
     for name, fetch in (("treasury", treasury), ("sofr", sofr)):
         try:
-            out[name] = fetch(today)
-            if not out[name]:
-                raise ValueError("came back empty")
+            out[name] = with_retries(fetch, today)
         except Exception as e:
             failed.append(f"{name}: {e}")
             out[name] = old.get(name)
